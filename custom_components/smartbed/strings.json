@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select your Smartbed",
+        "description": "Select only your own device. No movement commands are supported.",
+        "data": {"address": "Discovered device"}
+      },
+      "confirm": {
+        "title": "Confirm your Smartbed",
+        "description": "Confirm that {address} is your own Smartbed. After setup, this integration sends only status queries."
+      }
+    },
+    "error": {"device_gone": "The selected device is no longer available. Try again."},
+    "abort": {
+      "already_configured": "Device already configured",
+      "not_supported": "Not a connectable Smartbed advertisement",
+      "no_connectable_adapter": "No local or proxy Bluetooth adapter supporting active connections",
+      "no_devices_found": "No unconfigured Smartbed found. Bring a Bluetooth adapter or active ESPHome proxy within range."
+    }
+  }
+}

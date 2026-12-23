@@ -16,3 +16,7 @@ APK 默认位于 `build/outputs/apk/debug/`。Debug 签名仅用于测试，不�
 
 ## 协议
 参见 [docs/protocol.md](docs/protocol.md)。所有测试只使用合成数据，无家庭地址、原始抓包日志或签名私钥。
+
+## Home Assistant 自定义集成
+
+独立的 Smartbed BLE 只读集成位于 `custom_components/smartbed`。通过 HA 主机蓝牙或支持主动连接的 ESPHome 代理接入；不会执行升降、按摩或闹钟设置。安装说明及待实测事项见 [HA 集成说明](docs/home-assistant.md)。
