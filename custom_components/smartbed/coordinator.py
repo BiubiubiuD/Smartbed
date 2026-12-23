@@ -8,6 +8,8 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .const import DOMAIN, POLL_SECONDS
 from .transport import read_status
+from .control import ControlSession, ControlError
+from .commands import MOTION
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,6 +23,9 @@ class SmartbedCoordinator(DataUpdateCoordinator):
         self._address = entry.data[CONF_ADDRESS]
         self._closing = False
         self._operation = None
+        self._control_operation = None
+        self.control = ControlSession(self._connect, entry.options)
+        self.entry = entry
 
     async def _async_update_data(self):
         if self._closing:
@@ -38,20 +43,61 @@ class SmartbedCoordinator(DataUpdateCoordinator):
                 self._operation = None
 
     async def _async_poll(self):
+        if self.control.lock.locked():
+            raise UpdateFailed("Control operation busy")
+        async with self.control.lock:
+            self.control.running = "poll"
+            try:
+                return await read_status(await self._connect())
+            finally:
+                self.control.running = None
+
+    async def _connect(self):
         device = bluetooth.async_ble_device_from_address(
             self.hass, self._address, connectable=True
         )
         if device is None:
-            raise UpdateFailed("No connectable adapter can reach selected device")
-        # Home Assistant picks the appropriate local adapter or active proxy.
-        # Use a fresh client every poll. Query transport always disconnects it.
-        client = await establish_connection(
+            raise ControlError("No connectable adapter can reach selected device")
+        return await establish_connection(
             BleakClientWithServiceCache, device, "Smartbed", max_attempts=2,
         )
-        return await read_status(client)
+
+    async def async_action(self, action, context, now=None):
+        if self._closing:
+            raise ControlError("Integration unloading")
+        if self.control.options != self.entry.options:
+            self.control.set_options(self.entry.options)
+        if action == "arm":
+            self.control.arm(context)
+            return
+        if action == "stop" and self.control.running in MOTION:
+            await self.control.stop(context)
+            return
+        if self._control_operation is not None:
+            self.control.disarm()
+            raise ControlError("Busy; command discarded")
+        operation = asyncio.create_task(self.control.execute(action, context, now))
+        self._control_operation = operation
+        try:
+            await operation
+        finally:
+            if self._control_operation is operation:
+                self._control_operation = None
 
     async def async_close(self):
         self._closing = True
+        self.control.closing = True
+        self.control.disarm()
+        self.control.stop_requested.set()
+        if self._control_operation is not None:
+            operation = self._control_operation
+            operation.cancel()
+            try:
+                await operation
+            except asyncio.CancelledError:
+                pass
+            except Exception:
+                _LOGGER.warning("Control cleanup outcome uncertain; check physical bed")
         if self._operation is not None:
             self._operation.cancel()
             try:

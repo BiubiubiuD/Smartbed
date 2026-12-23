@@ -19,4 +19,4 @@ APK 默认位于 `build/outputs/apk/debug/`。Debug 签名仅用于测试，不�
 
 ## Home Assistant 自定义集成
 
-独立的 Smartbed BLE 只读集成位于 `custom_components/smartbed`。通过 HA 主机蓝牙或支持主动连接的 ESPHome 代理接入；不会执行升降、按摩或闹钟设置。安装说明及待实测事项见 [HA 集成说明](docs/home-assistant.md)。
+Smartbed BLE v0.2.0 集成位于 `custom_components/smartbed`：独立于 Android App，默认只读诊断；运动、按摩、闹钟须现场逐项确认并开启，动作仅针对一次手动授权。无线 STOP 无法保证，禁止无人值守运动。安装说明、控制限制与待实测事项见 [HA 集成说明](docs/home-assistant.md)。

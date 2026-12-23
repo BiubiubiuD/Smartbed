@@ -3,20 +3,42 @@
     "step": {
       "user": {
         "title": "选择你的智能床",
-        "description": "请选择你自己的设备。本集成不支持任何升降控制。",
-        "data": {"address": "已发现的设备"}
+        "description": "仅选择自己的设备。控制默认关闭。",
+        "data": {
+          "address": "已发现的设备"
+        }
       },
       "confirm": {
         "title": "确认你的智能床",
-        "description": "确认 {address} 是你自己的智能床。设置完成后仅发送状态查询。"
+        "description": "确认 {address} 为自己的床。默认只有诊断查询，控制需现场确认后单独开启。"
       }
     },
-    "error": {"device_gone": "所选设备不再可用，请重试。"},
+    "error": {
+      "device_gone": "所选设备不再可用，请重试。"
+    },
     "abort": {
       "already_configured": "设备已配置",
       "not_supported": "不是可连接的 Smartbed 蓝牙广播",
       "no_connectable_adapter": "没有支持主动连接的本地或代理蓝牙适配器",
       "no_devices_found": "未发现未配置的 Smartbed。请靠近设备或使用支持主动连接的 ESPHome 蓝牙代理。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "现场手动调试授权",
+        "description": "只有现场确认并备好实体遥控器时启用。不要自动化床体运动；蓝牙中断可能导致停止失败。",
+        "data": {
+          "motion": "确认现场可安全点动电机",
+          "presets": "确认预设可安全点动（不保证到位）",
+          "massage": "确认实际装有按摩电机",
+          "alarm": "确认实际支持闹钟管理",
+          "alarm_massage": "允许预约按摩闹钟（不允许姿态运动唤醒）",
+          "alarm_hour": "闹钟小时",
+          "alarm_minute": "闹钟分钟",
+          "alarm_days": "重复位掩码 0-127（周日 bit0）"
+        }
+      }
     }
   }
 }

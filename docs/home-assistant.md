@@ -1,28 +1,31 @@
-# Smartbed 自定义 HA 集成（只读初版 0.1.0）
+# Smartbed Home Assistant 自定义集成 v0.2.0
 
-独立于 Android App 安装；不运行服务器、不需要互联网控制，不要求小爱音箱。使用 Home Assistant 自带 Bluetooth 集成与 bleak-retry-connector；后者由 HA Bluetooth 管理依赖版本，不额外锁定。
+与 Android 遥控器独立。HA Bluetooth 提供本机 BLE 或 ESPHome 主动连接代理；BLE 地址由用户选择，不包含私人真实地址。该整套命令编码来自原 NearHome App 已知协议。注意：协议实现、模拟回放通过，不等于 HA 已经在实物上验证了停止保护。
 
-## 安装
+## 安装与诊断先行
 
-1. 将本仓库的 `custom_components/smartbed` 文件夹拷贝到 HA 配置目录的 `custom_components/` 下；确认最终路径为 `/config/custom_components/smartbed/manifest.json`。
-2. 重启 HA，确认 Bluetooth 集成已启用。近距离可使用 HA 主机的蓝牙；远距离可使用已配置的 ESPHome Bluetooth Proxy（需要主动连接支持，而非仅广播）。
-3. 在设置 → 设备和服务添加 Smartbed BLE（也可能自动发现）。从已发现的 Smartbed 设备中选择自己的设备地址并确认；不会根据广播名称自动连接，也没有硬编码地址。
-4. 独占蓝牙连接的原 App 暂时退出；接入后约每分钟查询一次。观察实体值，不需尝试任何运动。
+1. 把 `custom_components/smartbed` 拷贝到 HA 配置目录的 `custom_components/`（即 `/config/custom_components/smartbed/manifest.json`），重启 HA。
+2. 设置 → 设备和服务，确认 Bluetooth 集成已启用；如果用 ESPHome 代理，需支持主动 BLE 连接，而非仅广播。选择 Smartbed BLE 并确认自己的设备地址。
+3. 先观察至少两次只读轮询（默认每 60 秒一次）。按摩头、脚协议码和闹钟开关、时间都是诊断回报：按摩码为 0 不代表安装了按摩电机。未知、未收到或失败的字段显示不可用，不沿用旧数据。
+4. 如果无法连接，退出原手机遥控 App，检查蓝牙覆盖和连接槽；采集断开后停止。如果卸载，取消状态轮询及正在运行的动作。HA 和 ESPHome 实机验证仍待完成。
 
-## 实体
-- 按摩头部、脚部协议状态码（诊断字段，并非按摩能力证据）。
-- 闹钟开关回报、闹钟时间回报（诊断字段，不提供设置功能）。
-- 某字段没有有效新数据时显示不可用，而非 0 或旧值。一次查询可能只收到其中一种回包，未收到字段不会沿用上次数据；整次失败则所有实体不可用。
+## 手动控制功能
 
-每次通过 HA 的 `async_ble_device_from_address(connectable=True)` 获取 BLEDevice，连接后核验 GATT service 与 characteristic，订阅通知，仅发送两个固定查询帧，结束释放连接和通知。未确认的协议字段不作为实物能力。本版不提供任何 motor、massage、alarm 设置服务，不开放原始写入 API；实际活动依旧使用实体遥控器。
+默认保持控制关闭。配置集成 Options，依据实物确认运动、预设、按摩硬件、闹钟能力并单独启用。多数控制实体默认在实体注册表中禁用；按需启用。没有猜测出来的原始指令接口。
 
-## 验收
+- 电动床：头/脚/同步升降，平躺、零重力、止鼾、M1/M2 预设的短点动，及独立停止按钮。每次只发送一次运动帧，随后约 0.3 秒发送 STOP；网络/GATT 写入或硬件响应延时可能更长。预设点动不保证到位。
+- 按摩：切换、整体档位、头脚档位、四种波形及 10/20/30 分钟定时。仅确认实际存在对应硬件后启用；切换指令不是幂等开关。
+- 闹钟：关闭、校时、单次或重复按摩闹钟。时间与重复掩码由集成选项配置（0 不重复；周日 bit0 至周六 bit6）。校时前必须收到当前闹钟已关闭的新回包；设置按摩闹钟须额外确认按摩硬件和单独授权。姿态类唤醒的编码虽然完整保留，但**不提供下发入口**，因为未证明设备端无人值守动作安全。
+- 保留只读状态；动作写入确认仅证明传输过程，不能确认实际设备行为。
 
-- 真实 HA 和 ESPHome 代理尚未在开发环境验证；目标建议 HA 2026.1 或更高，初次在有权限的本地测试环境安装。
-- 观察两次以上轮询是否成功；退出官方 App 后若仍不可用，检查 BLE 接收范围、可用主动连接槽和广播名称。让设备离开范围后，在下一轮查询检查实体是否不可用；恢复后应自动刷新。
-- 检查诊断值：按摩码为 0 不可解释为床装有按摩电机；闹钟关时闹钟时间可显示不可用。
-- 卸载集成，无后续查询；不要用无人值守运动测试。
+## 现场操作与 STOP
 
-离线合成测试：`python3 -m unittest discover -s tests -p 'test_smartbed_ha.py'`。
+请在床旁、活动区域净空、准备好独立实体遥控器时使用。配置启用不是运动授权：在 HA 仪表盘手动按 Arm，仅对同一直接认证用户有效、30 秒内一次动作。每次操作要重新授权。拒绝具备 automation child context 的调用；HA 无法通过用户 ID 确认人在床旁，因此不得配置自动运动或远程无人值守操作。没有动作排队、重播或自动重试；操作繁忙时新动作直接丢弃。用户 STOP 优先结束当前点动，写入超时、取消也会尝试 STOP。BLE 掉线或写入失败可能让 STOP 无法送达，**这并非物理安全保护**，控制失败或未确认停止时立即使用实体遥控器。
 
-参考：[Home Assistant Bluetooth 开发指南](https://developers.home-assistant.io/docs/core/integration/bluetooth/)、[BLE retry connector](https://github.com/Bluetooth-Devices/bleak-retry-connector)。本实现独立编写，只复用仓库已记录的协议事实。
+实际接入前先做现场只读验证。每种姿态或其他硬件能力需要逐项人工确认；未经实机验证不要启用。卸载或关闭授权后不再允许后续动作。
+
+## 验证
+
+离线运行：`python3 -m unittest discover -s tests -p 'test_smartbed*.py'`。模拟测试不连接真实蓝牙，不发送真实控制。真实 HA Core、ESPHome 和实物集成验证尚未执行。
+
+参考：[Home Assistant Bluetooth 开发指南](https://developers.home-assistant.io/docs/core/integration/bluetooth/)、[BLE retry connector](https://github.com/Bluetooth-Devices/bleak-retry-connector)。本实现独立编写，仅复用仓库已经记录的协议事实。

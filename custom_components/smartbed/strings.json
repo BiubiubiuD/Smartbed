@@ -3,20 +3,42 @@
     "step": {
       "user": {
         "title": "Select your Smartbed",
-        "description": "Select only your own device. No movement commands are supported.",
-        "data": {"address": "Discovered device"}
+        "description": "Select only your own device. Controls are disabled by default.",
+        "data": {
+          "address": "Discovered device"
+        }
       },
       "confirm": {
         "title": "Confirm your Smartbed",
-        "description": "Confirm that {address} is your own Smartbed. After setup, this integration sends only status queries."
+        "description": "Confirm that {address} is your own bed. Controls are off by default and require supervised opt-in."
       }
     },
-    "error": {"device_gone": "The selected device is no longer available. Try again."},
+    "error": {
+      "device_gone": "The selected device is no longer available. Try again."
+    },
     "abort": {
       "already_configured": "Device already configured",
       "not_supported": "Not a connectable Smartbed advertisement",
       "no_connectable_adapter": "No local or proxy Bluetooth adapter supporting active connections",
       "no_devices_found": "No unconfigured Smartbed found. Bring a Bluetooth adapter or active ESPHome proxy within range."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Supervised commissioning",
+        "description": "Enable only after supervised commissioning with physical remote ready. Do not automate movement; wireless STOP may fail.",
+        "data": {
+          "motion": "Confirm supervised motion commissioning",
+          "presets": "Confirm preset commissioning",
+          "massage": "Confirm massage hardware present",
+          "alarm": "Confirm alarm management supported",
+          "alarm_massage": "Enable massage-only alarm scheduling",
+          "alarm_hour": "Alarm hour",
+          "alarm_minute": "Alarm minute",
+          "alarm_days": "Repeat mask (0-127, Sunday bit 0)"
+        }
+      }
     }
   }
 }

@@ -10,6 +10,10 @@ from .protocol import matches_name
 class SmartbedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    @staticmethod
+    def async_get_options_flow(config_entry):
+        return SmartbedOptionsFlow()
+
     async def async_step_bluetooth(self, discovery_info):
         if not discovery_info.connectable or not matches_name(discovery_info.name):
             return self.async_abort(reason="not_supported")
@@ -57,3 +61,20 @@ class SmartbedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="confirm",
             description_placeholders={"address": self._address},
         )
+
+class SmartbedOptionsFlow(config_entries.OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        options = self.config_entry.options
+        defaults = {
+            "motion": False, "presets": False, "massage": False, "alarm": False,
+            "alarm_massage": False, "alarm_hour": 7, "alarm_minute": 0, "alarm_days": 0,
+        }
+        schema = {
+            vol.Required(key, default=options.get(key, value)): bool
+            for key, value in defaults.items() if type(value) is bool
+        }
+        for key, low, high in (("alarm_hour", 0, 23), ("alarm_minute", 0, 59), ("alarm_days", 0, 127)):
+            schema[vol.Required(key, default=options.get(key, defaults[key]))] = vol.All(int, vol.Range(min=low, max=high))
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))
